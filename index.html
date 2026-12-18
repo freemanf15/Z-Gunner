@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,"><title>Z-Gunner</title>
+<style>
+body{margin:0;background:#0d0e13;color:ivory;font:700 18px system-ui;overflow:hidden;touch-action:none}
+main{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;place-items:center}
+canvas{width:100%;height:100%;position:absolute;touch-action:none}
+#load,#rotate{position:absolute;text-align:center;pointer-events:none}
+#rotate{display:none}
+@media(orientation:portrait){#rotate{display:block;top:10%}}
+</style></head>
+<body><main><canvas id="game" tabindex="0" oncontextmenu="return false"></canvas>
+<div id="load">Z-GUNNER</div><div id="rotate">Rotate your phone to landscape</div></main>
+<script src="Build/Rev6-Pages.loader.js"></script>
+<script>
+// Queue browser touches until Unity polls them. Keep a single input path per finger.
+window.zgTouches=[];
+// Our capture handler consumes touches before Unity's normal audio unlock listener.
+function unlock(){
+ const context=window.zgAudio;
+ if(context&&context.state!=='running'&&context.state!=='closed')context.resume().catch(console.warn);
+}
+for(const type of ['pointerdown','touchstart','touchend','keydown'])window.addEventListener(type,unlock,true);
+const canvas=document.querySelector('canvas');
+for(const type of ['touchstart','touchmove','touchend','touchcancel']){
+ window.addEventListener(type,e=>{
+  if(e.target!==canvas)return;
+  e.stopImmediatePropagation();
+  if(e.cancelable)e.preventDefault();
+  const rect=canvas.getBoundingClientRect();
+  const scale=Math.min(rect.width/1280,rect.height/720);
+  for(const t of e.changedTouches){
+   const x=(t.clientX-rect.left-rect.width/2)/scale+640;
+   const y=(t.clientY-rect.top-rect.height/2)/scale+360;
+   if(window.zgPage==='Name'&&type==='touchstart'&&x>90&&x<575&&y>222&&y<276){
+    const name=prompt('Enter 1 to 8 letters or digits','Gunner');
+    if(name&&/^[a-zA-Z0-9]{1,8}$/.test(name)){
+     for(const ch of name)window.zgTouches.push([3,0,ch.charCodeAt(0),0]);
+     window.zgTouches.push([4,0,0,0]);
+    }
+    continue;
+   }
+   window.zgTouches.push([type==='touchstart'?0:type==='touchmove'?1:2,t.identifier,x,y]);
+  }
+ },{capture:true,passive:false});
+}
+const statusText=document.querySelector('#load');
+createUnityInstance(document.querySelector('canvas'),{
+dataUrl:"Build/Rev6-Pages.data.unityweb",frameworkUrl:"Build/Rev6-Pages.framework.js.unityweb",
+codeUrl:"Build/Rev6-Pages.wasm.unityweb",streamingAssetsUrl:"StreamingAssets",
+companyName:"Z Gunner Studio",productName:"Z-Gunner",productVersion:"6",
+devicePixelRatio:Math.min(1.5,devicePixelRatio)
+},p=>statusText.textContent="Z-GUNNER   "+Math.round(100*p)+"%")
+.then(()=>statusText.remove()).catch(e=>statusText.textContent=String(e));
+</script></body></html>
